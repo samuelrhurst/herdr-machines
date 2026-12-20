@@ -35,6 +35,12 @@ Requires Herdr, Node.js 22+, and optionally Docker and/or Podman CLIs. Copy `mod
 
 The block adjusts its height up to a maximum and scrolls the machine list. The local hostname is shown automatically; optionally set the `localName` prop to override its display name. Reload the layout with Herdr's `layout.switch` command. If helper paths are absent or invalid, the Herdr machine list still works but OS/container discovery is unavailable. Do not overwrite your existing layout; clone it first.
 
+## Matching names in Spaces and Agents
+
+The Machines mod publishes its current display names in Herdr shared state. To use those names in Spaces and Agents, run `node scripts/clone-sidebar.cjs` (optionally pass the Herdr home directory as an argument). The script creates `machines-spaces` and `machines-agents` from your installed built-ins, leaving the originals untouched. It copies their current per-mod state if the clones have no saved state, and refuses to overwrite existing clones or patch an unrecognized version. Check both clones with `herdr-app check`, then replace `spaces` and `agents` with `machines-spaces` and `machines-agents` in a cloned layout and switch to it. Keep the Machines block in that layout so its shared names stay current. Names change only in the UI; machine IDs and command targets are unchanged. Agents on this computer retain Herdr's usual unlabelled appearance.
+
+These clones are snapshots of your installed Herdr version: they will not automatically receive updates to the built-in sidebar mods. To regenerate after an update, back up and remove the clone mod folders and rerun the script; existing clone state is retained separately. If the script rejects a newer version, it needs adapting before it can safely generate replacements. To revert, switch back to a layout using the original `spaces` and `agents` mods; their state remains separate.
+
 ## Icons
 
 Linux, distribution and Apple icons are from [Simple Icons](https://simpleicons.org/), distributed under [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md); brand names and marks belong to their respective owners. The Windows-style icon is original. Docker and Podman icons are supplied by Herdr. An OS icon is used when there is no specific distribution icon.

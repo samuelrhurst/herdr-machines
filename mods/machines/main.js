@@ -1,6 +1,6 @@
 import { View, div, svg } from 'gpui-kit';
 import { h_flex, v_flex } from 'gpui-base';
-import { checking, exec, hc, props, run, theme, window } from 'herdr';
+import { checking, exec, hc, props, run, shared, setShared, theme, window } from 'herdr';
 import { containerMatch, endpointScope } from './match.js';
 
 const PROBE_INTERVAL = 300000;
@@ -36,6 +36,15 @@ export default class Machines extends View {
     const height = this.width < 160 ? 34 : Math.min(240, 48 + (1 + (this.items?.length || 0)) * 40);
     if (height !== this.height) { this.height = height; run('layout.resize', { id: props()?.blockId || 'machines', px: height }); }
   }
+  publishNames() {
+    const local = props()?.localName || this.local?.hostname;
+    const names = { local: local ? `${local} (This computer)` : 'This computer', machines: (this.items || []).map(m => {
+      const c = containerMatch(m, this.containers, this.probes[key(m)])?.container;
+      const name = Array.isArray(c?.name) ? c.name[0] : c?.name;
+      return [m.name, name || m.name];
+    }) };
+    if (JSON.stringify(shared('herdr-machines.display-names')) !== JSON.stringify(names)) setShared('herdr-machines.display-names', names);
+  }
   refresh(cx) {
     if (this.busy) return;
     this.busy = true;
@@ -70,7 +79,7 @@ export default class Machines extends View {
         }
         this.error = '';
       } catch { this.error = this.items ? 'Refresh failed · showing previous' : 'Machine list unavailable'; }
-      finally { this.busy = false; this.resize(); cx.notify(); }
+      finally { this.busy = false; this.publishNames(); this.resize(); cx.notify(); }
     });
   }
   render() {
