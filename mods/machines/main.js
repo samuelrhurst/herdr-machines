@@ -101,8 +101,11 @@ export default class Machines extends View {
       const status = `${m.state || 'unknown'}${this.error ? ' (last known)' : ''}`;
       const os = osInfo(probe)[1];
       const scope = endpointScope(m.target);
+      const location = scope === 'Local endpoint' ? 'Local' : scope === 'Remote endpoint' ? 'Remote' : '';
+      const kind = c ? `${c.runtime === 'docker' ? 'Docker' : 'Podman'} container` : 'machine';
+      const description = [location, kind, 'via SSH'].filter(Boolean).join(' ');
       const evidence = match?.evidence === 'hostname' ? 'hostname match' : match ? 'port match' : '';
-      const details = [`Herdr machine: ${m.name}`, `Status: ${status}`, m.target, probe?.hostname && `Connected hostname: ${probe.hostname}`, probe?.checkedAt && `OS/hostname checked: ${new Date(probe.checkedAt).toLocaleString()}`, c && `Container match: ${evidence} (not cryptographic proof)`, c?.image && `Image: ${c.image}`, m.why].filter(Boolean).join('\n');
+      const details = [`Herdr machine: ${m.name}`, `Status: ${status}`, `SSH address: ${scope.toLowerCase()}`, m.target, `OS: ${os}`, probe?.hostname && `Connected hostname: ${probe.hostname}`, probe?.checkedAt && `OS/hostname checked: ${new Date(probe.checkedAt).toLocaleString()}`, c && `Container match: ${evidence} (not cryptographic proof)`, c?.image && `Image: ${c.image}`, m.why].filter(Boolean).join('\n');
       const color = this.error ? t.dim : m.state === 'connected' ? t.ansi2 : m.state === 'unreachable' ? t.ansi1 : t.dim;
       const icons = h_flex().items_center().gap(5);
       if (c) icons.child(div().tooltip(c.runtime === 'docker' ? 'Docker' : 'Podman').child(svg(`icons/${c.runtime}.svg`).size(14).flex_none()));
@@ -110,7 +113,7 @@ export default class Machines extends View {
       list.child(v_flex().w_full().tooltip(details)
         .child(h_flex().items_center().justify_between().w_full().text_color(t.foreground).child(icons)
           .child(div().size(7).rounded(4).flex_none().bg(color).tooltip(`Status: ${status}`)))
-        .child(div().text_color(t.dim).child([scope, os, evidence].filter(Boolean).join(' · '))));
+        .child(div().text_color(t.dim).child(description)));
     }
     root.child(list);
     return root;
