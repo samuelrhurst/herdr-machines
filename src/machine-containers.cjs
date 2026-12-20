@@ -51,22 +51,48 @@ async function probe(machine) {
   } catch { return null; }
 }
 
-async function discover(machines = []) {
-  const [runtimes, probes] = await Promise.all([
+function cleanHardware(value) {
+  if (typeof value !== 'string') return '';
+  const text = value.replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 120);
+  return /^(?:to be filled by o\.?e\.?m\.?|system product name|system manufacturer|default string|unknown|not specified|none|n\/a)$/i.test(text) ? '' : text;
+}
+
+async function localHardware() {
+  try {
+    if (os.platform() === 'win32') {
+      const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model | ConvertTo-Json -Compress'], { ...options, timeout: 8000 });
+      const data = JSON.parse(stdout);
+      return { manufacturer: cleanHardware(data.Manufacturer), model: cleanHardware(data.Model) };
+    }
+    if (os.platform() === 'linux') {
+      const read = name => { try { return cleanHardware(fs.readFileSync(`/sys/class/dmi/id/${name}`, 'utf8')); } catch { return ''; } };
+      return { manufacturer: read('sys_vendor'), model: read('product_name') };
+    }
+    if (os.platform() === 'darwin') {
+      const { stdout } = await run('sysctl', ['-n', 'hw.model'], options);
+      return { manufacturer: 'Apple', model: cleanHardware(stdout) };
+    }
+  } catch {}
+  return { manufacturer: '', model: '' };
+}
+
+async function discover(machines = [], includeHardware = false) {
+  const [runtimes, probes, hardware] = await Promise.all([
     Promise.all(['docker', 'podman'].map(discoverRuntime)),
     // Bound the number of short-lived terminals and processes on a refresh.
     Promise.all(machines.filter(m => m && typeof m.name === 'string' && m.state === 'connected').slice(0, 20).map(probe)),
+    includeHardware ? localHardware() : Promise.resolve(null),
   ]);
   let distro = '';
   if (os.platform() === 'linux') {
     try { distro = parseProbe(`HERDR_HOST=local\nHERDR_OS=Linux\n${fs.readFileSync('/etc/os-release', 'utf8')}`).distro; } catch {}
   }
-  return { containers: runtimes.flat(), probes: probes.filter(Boolean), local: { hostname: os.hostname(), platform: os.platform(), distro } };
+  return { containers: runtimes.flat(), probes: probes.filter(Boolean), local: { hostname: os.hostname(), platform: os.platform(), distro, hardware } };
 }
 
 if (require.main === module) {
   let machines = [];
   try { const input = JSON.parse(process.argv[2] || '[]'); if (Array.isArray(input)) machines = input; } catch {}
-  discover(machines).then(data => process.stdout.write(JSON.stringify(data)));
+  discover(machines, process.argv[3] === 'hardware').then(data => process.stdout.write(JSON.stringify(data)));
 }
-module.exports = { discover, discoverRuntime, parseProbe };
+module.exports = { discover, discoverRuntime, parseProbe, cleanHardware };

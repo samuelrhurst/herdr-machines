@@ -54,11 +54,11 @@ export default class Machines extends View {
         if (shouldProbe) this.nextProbe = Date.now() + PROBE_INTERVAL;
         if (config?.node && config?.helper) {
           try {
-            const helper = await exec(config.node, [config.helper, JSON.stringify(shouldProbe ? connected : [])], { timeout: 22000 });
+            const helper = await exec(config.node, [config.helper, JSON.stringify(shouldProbe ? connected : []), shouldProbe ? 'hardware' : ''], { timeout: 22000 });
             if (helper.code !== 0) throw new Error('Discovery unavailable');
             const discovered = JSON.parse(helper.stdout);
             this.containers = Array.isArray(discovered.containers) ? discovered.containers : [];
-            this.local = discovered.local || null;
+            this.local = discovered.local ? { ...discovered.local, hardware: discovered.local.hardware || this.local?.hardware || null } : null;
             if (shouldProbe) {
               this.probes = {};
               for (const p of (Array.isArray(discovered.probes) ? discovered.probes : [])) {
@@ -86,11 +86,12 @@ export default class Machines extends View {
     const list = v_flex().id('machines-list').min_h(0).overflow_y_scroll();
     const localLabel = osInfo(this.local)[1];
     const localName = props()?.localName || this.local?.hostname;
-    list.child(v_flex().w_full().tooltip(['This computer', this.local?.hostname, localLabel].filter(Boolean).join('\n'))
+    const hardware = this.local?.hardware;
+    list.child(v_flex().w_full().tooltip(['This computer', this.local?.hostname, hardware?.manufacturer, hardware?.model, localLabel].filter(Boolean).join('\n'))
       .child(h_flex().items_center().justify_between().w_full().text_color(t.foreground)
         .child(h_flex().items_center().gap(6).child(osIcon(this.local)).child(localName ? `${localName} (This computer)` : 'This computer'))
         .child(div().size(7).rounded(4).flex_none().bg(t.ansi2).tooltip('This computer')))
-      .child(div().text_color(t.dim).child(`Local · ${localLabel}`)));
+      .child(div().text_color(t.dim).child(hardware?.model || `Local · ${localLabel}`)));
     if (!this.items && !this.error) list.child(div().text_color(t.dim).child('Loading machines…'));
     for (const m of (this.items || [])) {
       const probe = this.probes[key(m)];

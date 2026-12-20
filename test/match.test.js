@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { containerMatch, endpointScope } from '../mods/machines/match.js';
 import { createRequire } from 'node:module';
-const { parseProbe } = createRequire(import.meta.url)('../src/machine-containers.cjs');
+const { parseProbe, cleanHardware } = createRequire(import.meta.url)('../src/machine-containers.cjs');
 
 const docker = { id: 'abc123def456', hostname: 'abc123def456', runtime: 'docker', ports: '0.0.0.0:2222->22/tcp, [::]:2222->22/tcp' };
 test('matches a uniquely observed remote hostname', () => {
@@ -23,6 +23,12 @@ test('does not classify remote or unrelated targets as containers', () => {
 });
 test('refuses ambiguous hostname and port matches', () => {
   assert.equal(containerMatch({ target: 'ssh://localhost:2222' }, [docker, { ...docker, runtime: 'podman' }], { hostname: docker.hostname }), null);
+});
+test('filters generic and malformed hardware names', () => {
+  assert.equal(cleanHardware('System Product Name'), '');
+  assert.equal(cleanHardware(' To Be Filled By O.E.M. '), '');
+  assert.equal(cleanHardware('B550I AORUS PRO AX\r\n'), 'B550I AORUS PRO AX');
+  assert.equal(cleanHardware(null), '');
 });
 test('parses and validates probe output', () => {
   assert.deepEqual(parseProbe('HERDR_HOST=abc123\nHERDR_OS=Linux\nID="ubuntu"\n'), { hostname: 'abc123', platform: 'linux', distro: 'ubuntu' });
