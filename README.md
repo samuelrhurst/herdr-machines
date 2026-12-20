@@ -1,5 +1,7 @@
 # herdr-machines
 
+![Machines section in the Herdr sidebar, showing the local computer and a Docker container](docs/images/machines-sidebar.png)
+
 An experimental Herdr sidebar mod showing this computer and configured SSH machines, their Herdr connection status, OS or Linux distribution, and Docker/Podman container matches. A green dot means Herdr reports the machine connected; hover for details. Temporary machines are omitted.
 
 ## Discovery and privacy
