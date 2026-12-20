@@ -1,14 +1,15 @@
 # herdr-machines
 
-An experimental Herdr sidebar mod listing configured SSH machines and their Herdr connection states. It can suggest Docker or Podman containers for localhost SSH targets, including the container name and image (hover for details).
+An experimental Herdr sidebar mod showing this computer and configured SSH machines, their Herdr connection status, OS or Linux distribution, and Docker/Podman container matches. A green dot means Herdr reports the machine connected; hover for details. Temporary machines are omitted.
 
-## Limitations
+## Discovery and privacy
 
-- Container matches are **hints**, not proof: published ports and container hostnames can be misleading when proxies or tunnels are involved. Ambiguous matches remain labelled SSH.
-- Only literal `localhost`, `127.0.0.1` and `[::1]` SSH targets are considered for container matching; SSH aliases are not resolved. Only running containers and ports published to container port 22 are considered.
-- VM detection is **not implemented**. VM and other unrecognized targets are shown as SSH; additional provider-specific discovery would be needed.
-- The state comes from Herdr (`hc machine ls`), not from an independent reachability test. Temporary machines are omitted.
-- The discovery helper runs `docker ps` and `podman ps` read-only every 15 seconds while the window is visible. Docker and Podman CLI configuration determines which daemon is queried; it may be remote. No SSH connections are initiated by this mod. The helper suppresses unavailable-runtime errors, so an SSH label can also mean discovery failed. Machine names, targets and container metadata remain local to the Herdr process and helper.
+- Every 15 seconds while the window is visible, the mod runs `hc machine ls`, `docker ps`/`inspect` and `podman ps`/`inspect`. Container CLI configuration determines which daemon is queried; it may be remote. These commands are read-only.
+- On initial load, every five minutes, and when manually refreshed, the mod also asks Herdr to run `hostname`, `uname -s` and read `/etc/os-release` through each connected machine's existing Herdr connection (at most 20 per pass). This creates short-lived Herdr terminals; the helper attempts to remove completed terminals. An interruption or timeout may leave one behind. The probe uses `sh`, so OS discovery is currently limited to Unix-like targets; an unsupported or failed probe shows OS unknown. No independent SSH login is attempted.
+- A unique hostname match between the connected machine and an inspected container is stronger evidence than a port match, but **not cryptographic proof**: hostnames can be duplicated or spoofed. A port-only match is labelled separately and is discarded if observed hostnames disagree. Unmatched or ambiguous machines remain SSH. Only literal localhost, `127.0.0.1` and `[::1]` targets are considered for container matching. Metadata can be stale between refreshes.
+- “Local endpoint” and “Remote endpoint” describe the SSH target string, **not** the guaranteed physical location of the machine; SSH aliases, proxies and tunnels can change where a connection ends. “This computer” is the machine running the helper.
+- VM detection is not implemented. Docker/Podman failures are suppressed, so an unmatched machine may also mean discovery failed. The state is Herdr's report, not an independent health check.
+- OS information, machine names, SSH targets and container metadata are passed between the Herdr mod and local helper. The commands above can communicate with configured daemons or Herdr machines; no telemetry is sent by the mod itself.
 
 ## Installation
 
@@ -18,7 +19,7 @@ Requires Herdr, Node.js 22+, and optionally Docker and/or Podman CLIs. Copy `mod
 {
   "id": "machines",
   "type": "block",
-  "size": { "px": 88 },
+  "size": { "px": 128 },
   "content": {
     "mod": "machines",
     "props": {
@@ -29,8 +30,12 @@ Requires Herdr, Node.js 22+, and optionally Docker and/or Podman CLIs. Copy `mod
 }
 ```
 
-The block adjusts its height up to a maximum and scrolls the machine list. Reload the layout with Herdr's `layout.switch` command. If the helper paths are absent or invalid, the machine list still works but container discovery is unavailable. Do not overwrite your existing layout; clone it first.
+The block adjusts its height up to a maximum and scrolls the machine list. Reload the layout with Herdr's `layout.switch` command. If helper paths are absent or invalid, the Herdr machine list still works but OS/container discovery is unavailable. Do not overwrite your existing layout; clone it first.
+
+## Icons
+
+Linux, distribution and Apple icons are from [Simple Icons](https://simpleicons.org/), distributed under [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md); brand names and marks belong to their respective owners. The Windows-style icon is original. Docker and Podman icons are supplied by Herdr. An OS icon is used when there is no specific distribution icon.
 
 ## Tests
 
-Run `npm test` for the credential-free matching tests and `herdr-app check /path/to/mods/machines` for a Herdr load check. Real container discovery depends on the local CLI and daemon setup.
+Run `npm test` for credential-free matching and probe-parser tests, and `herdr-app check /path/to/mods/machines` for a Herdr load check. Live discovery depends on Herdr, the remote shell, and the configured container CLIs and daemons.
