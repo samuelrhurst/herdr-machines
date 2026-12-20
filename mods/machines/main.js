@@ -85,9 +85,10 @@ export default class Machines extends View {
     if (this.error) root.child(div().text_color(t.dim).child(this.error));
     const list = v_flex().id('machines-list').min_h(0).overflow_y_scroll();
     const localLabel = osInfo(this.local)[1];
+    const localName = props()?.localName || this.local?.hostname;
     list.child(v_flex().w_full().tooltip(['This computer', this.local?.hostname, localLabel].filter(Boolean).join('\n'))
       .child(h_flex().items_center().justify_between().w_full().text_color(t.foreground)
-        .child(h_flex().items_center().gap(6).child(osIcon(this.local)).child('This computer'))
+        .child(h_flex().items_center().gap(6).child(osIcon(this.local)).child(localName ? `${localName} (This computer)` : 'This computer'))
         .child(div().size(7).rounded(4).flex_none().bg(t.ansi2).tooltip('This computer')))
       .child(div().text_color(t.dim).child(`Local · ${localLabel}`)));
     if (!this.items && !this.error) list.child(div().text_color(t.dim).child('Loading machines…'));

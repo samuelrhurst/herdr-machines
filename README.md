@@ -30,7 +30,7 @@ Requires Herdr, Node.js 22+, and optionally Docker and/or Podman CLIs. Copy `mod
 }
 ```
 
-The block adjusts its height up to a maximum and scrolls the machine list. Reload the layout with Herdr's `layout.switch` command. If helper paths are absent or invalid, the Herdr machine list still works but OS/container discovery is unavailable. Do not overwrite your existing layout; clone it first.
+The block adjusts its height up to a maximum and scrolls the machine list. The local hostname is shown automatically; optionally set the `localName` prop to override its display name. Reload the layout with Herdr's `layout.switch` command. If helper paths are absent or invalid, the Herdr machine list still works but OS/container discovery is unavailable. Do not overwrite your existing layout; clone it first.
 
 ## Icons
 
