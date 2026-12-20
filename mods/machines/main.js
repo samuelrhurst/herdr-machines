@@ -51,10 +51,16 @@ export default class Machines extends View {
     const list = v_flex().id('machines-list').min_h(0).overflow_y_scroll();
     for (const m of (this.items || [])) {
       const c = containerFor(m, this.containers);
-      const kind = c ? `Possible ${c.runtime === 'docker' ? 'Docker' : 'Podman'} · ${Array.isArray(c.name) ? c.name.join(', ') : c.name}` : 'SSH';
-      const details = [m.target, c?.image && `Image: ${c.image}`, m.why].filter(Boolean).join('\n');
-      list.child(v_flex().w_full().tooltip(details || m.name)
-        .child(h_flex().justify_between().w_full().text_color(t.foreground).child(`${c ? '▣' : '◇'} ${m.name}`).child(div().text_color(t.muted).child(m.state || 'unknown')))
+      const containerName = Array.isArray(c?.name) ? c.name[0] : c?.name;
+      const name = containerName || m.name;
+      const kind = c ? `${c.runtime === 'docker' ? 'Docker' : 'Podman'} · inferred` : 'SSH';
+      const status = `${m.state || 'unknown'}${this.error ? ' (last known)' : ''}`;
+      const details = [`Herdr machine: ${m.name}`, `Status: ${status}`, m.target, c && 'Container identification is inferred from container metadata', c?.image && `Image: ${c.image}`, m.why].filter(Boolean).join('\n');
+      const color = this.error ? t.dim : m.state === 'connected' ? t.ansi2 : m.state === 'unreachable' ? t.ansi1 : t.dim;
+      list.child(v_flex().w_full().tooltip(details)
+        .child(h_flex().items_center().justify_between().w_full().text_color(t.foreground)
+          .child(div().child(`${c ? '▣' : '◇'} ${name}`))
+          .child(div().size(7).rounded(4).flex_none().bg(color).tooltip(`Status: ${status}`)))
         .child(div().text_color(t.dim).child(kind)));
     }
     root.child(list);
