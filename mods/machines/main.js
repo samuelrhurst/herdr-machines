@@ -88,13 +88,13 @@ export default class Machines extends View {
       .on_size_change((size, cx) => { if (this.width !== size.width) { this.width = size.width; this.resize(); cx.notify(); } });
     if (this.width < 160) return root.items_center().pt(8).text_size(11).text_color(t.muted)
       .child(h_flex().items_center().gap(5)
-        .child(div().id('machines-add-compact').cursor_pointer().tooltip('Add machine').on_click(() => run('mod.open', { name: 'machine-add' })).child('+'))
-        .child(div().tooltip('Machines').child('▣')));
+        .child(div().tooltip('Machines').child('▣'))
+        .child(div().id('machines-add-compact').cursor_pointer().tooltip('Add machine').on_click(() => run('mod.open', { name: 'machine-add' })).child('+')));
     root.px(14).py(8).gap(4).text_size(12);
     root.child(h_flex().items_center().justify_between().w_full()
       .child(h_flex().items_center().gap(8)
-        .child(div().id('machines-add').text_color(t.muted).cursor_pointer().tooltip('Add machine').on_click(() => run('mod.open', { name: 'machine-add' })).child('+ Add machine'))
-        .child(div().font_semibold().text_color(t.foreground).child('Machines')))
+        .child(div().font_semibold().text_color(t.foreground).child('Machines'))
+        .child(div().id('machines-add').text_color(t.muted).cursor_pointer().tooltip('Add machine').on_click(() => run('mod.open', { name: 'machine-add' })).child('+ Add machine')))
       .child(div().id('machines-refresh').text_color(t.muted).cursor_pointer().tooltip('Refresh machines and OS identification').on_click((_e, cx) => { this.nextProbe = 0; this.refresh(cx); }).child('↻')));
     if (this.error) root.child(div().text_color(t.dim).child(this.error));
     const list = v_flex().id('machines-list').min_h(0).overflow_y_scroll();
