@@ -33,7 +33,7 @@ Requires Herdr, Node.js 22+, and optionally Docker and/or Podman CLIs. Copy `mod
 }
 ```
 
-The block adjusts its height up to a maximum and scrolls the machine list. The local hostname is shown automatically; optionally set the `localName` prop to override its display name. Reload the layout with Herdr's `layout.switch` command. If helper paths are absent or invalid, the Herdr machine list still works but OS/container discovery is unavailable. Do not overwrite your existing layout; clone it first.
+The block adjusts its height up to a maximum and scrolls the machine list. The local hostname is shown automatically; optionally set the `localName` prop to override its display name. Its Add machine link opens Herdr's existing picker. To avoid a duplicate Add machine link, optionally copy `mods/machines-footer` into the mods directory and replace the sidebar footer block's content with `{ "mod": "machines-footer" }` and its size with `{ "px": 41 }`. This settings-only replacement is maintained separately from Herdr's built-in footer and may not receive future footer enhancements automatically. Reload the layout with Herdr's `layout.switch` command. If helper paths are absent or invalid, the Herdr machine list still works but OS/container discovery is unavailable. Do not overwrite your existing layout; clone it first.
 
 ## Matching names in Spaces and Agents
 
